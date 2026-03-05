@@ -1,0 +1,44 @@
+{
+  "name": "SellIt – Multi-Vendor Marketplace",
+  "short_name": "SellIt",
+  "description": "Buy and sell anything. Connect buyers and sellers instantly via WhatsApp.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f0f14",
+  "theme_color": "#4f46e5",
+  "lang": "en",
+  "categories": ["shopping", "business"],
+  "icons": [
+    {
+      "src": "https://i.ibb.co/pj40LNsD/e8d82ccd-5ac6-4d44-a990-f38eb8c60fa0.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://i.ibb.co/pj40LNsD/e8d82ccd-5ac6-4d44-a990-f38eb8c60fa0.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Browse Products",
+      "short_name": "Browse",
+      "description": "View latest listings",
+      "url": "/?view=products",
+      "icons": [{ "src": "https://i.ibb.co/pj40LNsD/e8d82ccd-5ac6-4d44-a990-f38eb8c60fa0.jpg", "sizes": "96x96" }]
+    },
+    {
+      "name": "Seller Dashboard",
+      "short_name": "Dashboard",
+      "description": "Manage your listings",
+      "url": "/?view=dashboard",
+      "icons": [{ "src": "https://i.ibb.co/pj40LNsD/e8d82ccd-5ac6-4d44-a990-f38eb8c60fa0.jpg", "sizes": "96x96" }]
+    }
+  ]
+}

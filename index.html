@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="description" content="SellIt – Buy and sell anything instantly. Nigeria's fastest growing multi-vendor marketplace. Connect with verified sellers via WhatsApp." />
+  <meta name="keywords" content="sell online, buy online, marketplace, Nigeria, vendors, WhatsApp, classified ads" />
+  <meta name="robots" content="index, follow" />
+
+  <!-- Open Graph -->
+  <meta property="og:title"       content="SellIt – Multi-Vendor Marketplace" />
+  <meta property="og:description" content="Buy and sell anything. Connect instantly via WhatsApp." />
+  <meta property="og:type"        content="website" />
+  <meta property="og:image"       content="https://i.ibb.co/pj40LNsD/e8d82ccd-5ac6-4d44-a990-f38eb8c60fa0.jpg" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card"  content="summary_large_image" />
+  <meta name="twitter:title" content="SellIt – Multi-Vendor Marketplace" />
+
+  <!-- PWA -->
+  <link rel="manifest"    href="/manifest.json" />
+  <link rel="apple-touch-icon" href="https://i.ibb.co/pj40LNsD/e8d82ccd-5ac6-4d44-a990-f38eb8c60fa0.jpg" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title"            content="SellIt" />
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/jpeg" href="https://i.ibb.co/pj40LNsD/e8d82ccd-5ac6-4d44-a990-f38eb8c60fa0.jpg" />
+
+  <title>SellIt – Multi-Vendor Marketplace</title>
+
+  <!--
+    CRITICAL INLINE CSS — painted by browser before style.css downloads.
+    Prevents the white/blank flash on 2G/3G while the external sheet loads.
+    Keep this minimal: only the rules needed for the splash screen.
+  -->
+  <style>
+    /* Base — kills white flash */
+    html, body {
+      margin: 0; padding: 0;
+      background: #0f0f14;
+      color: #f0f0f5;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    }
+    /* Splash — centred, dark, visible immediately */
+    #splash {
+      position: fixed; inset: 0; z-index: 9999;
+      background: #0f0f14;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 20px;
+      /* Opacity transition for smooth fade-out — 500 ms ease */
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+      opacity: 1; visibility: visible;
+    }
+    #splash.fade-out { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-logo {
+      width: 88px; height: 88px;
+      border-radius: 16px; object-fit: cover;
+      box-shadow: 0 0 24px rgba(79,70,229,0.3);
+    }
+    .splash-brand {
+      font-size: 2rem; font-weight: 800; letter-spacing: -0.04em;
+      background: linear-gradient(135deg, #6d63f5, #a78bfa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .splash-tagline { color: #5a5a72; font-size: 0.875rem; }
+    .splash-spinner {
+      width: 32px; height: 32px;
+      border: 2px solid rgba(255,255,255,0.07);
+      border-top-color: #4f46e5;
+      border-radius: 50%;
+      animation: _spin 0.8s linear infinite;
+    }
+    @keyframes _spin { to { transform: rotate(360deg); } }
+  </style>
+
+  <!-- Stylesheet — loads asynchronously after paint; critical styles above cover the gap -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Lucide Icons — defer so it never blocks the first paint -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+
+  <!-- Supabase JS — needed before app.js runs, so no defer here -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+  <!-- Google AdSense (replace ca-pub-XXXXXXX with your publisher ID) -->
+  <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
+</head>
+
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SPLASH SCREEN
+═══════════════════════════════════════════════════════════════ -->
+<div id="splash" role="status" aria-label="Loading SellIt">
+  <!--
+    fetchpriority="high" — tells the browser to fetch this image
+    at the highest network priority, before lower-priority resources.
+    loading="eager" — disables lazy-loading (which is default for
+    images not in the initial viewport on some browsers).
+    Together these ensure the logo appears as soon as possible on
+    slow 2G/3G connections rather than popping in late.
+  -->
+  <img src="https://i.ibb.co/pj40LNsD/e8d82ccd-5ac6-4d44-a990-f38eb8c60fa0.jpg"
+       alt="SellIt Logo" class="splash-logo"
+       width="88" height="88"
+       loading="eager"
+       fetchpriority="high"
+       decoding="sync" />
+  <div class="splash-brand">SellIt</div>
+  <div class="splash-tagline">Your marketplace, your rules</div>
+  <div class="splash-spinner" aria-hidden="true"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     OFFLINE INDICATOR
+═══════════════════════════════════════════════════════════════ -->
+<div id="offline-bar" role="alert" aria-live="polite">
+  You are offline – browsing cached content
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     NAVIGATION
+═══════════════════════════════════════════════════════════════ -->
+<header>
+  <nav class="navbar" role="navigation" aria-label="Main navigation">
+
+    <!-- Brand -->
+    <a href="/" class="nav-brand" aria-label="SellIt Home">
+      <img src="https://i.ibb.co/pj40LNsD/e8d82ccd-5ac6-4d44-a990-f38eb8c60fa0.jpg"
+           alt="SellIt" class="nav-logo" width="36" height="36" loading="eager" />
+      <span class="nav-brand-name">SellIt</span>
+    </a>
+
+    <!-- Search -->
+    <div class="nav-search" role="search">
+      <i data-lucide="search" class="search-icon" style="width:16px;height:16px" aria-hidden="true"></i>
+      <input type="search" placeholder="Search products..."
+             aria-label="Search products"
+             oninput="handleSearch(this.value)" />
+    </div>
+
+    <!-- Auth Zone (rendered by JS) -->
+    <div class="nav-actions" id="nav-auth-zone">
+      <!-- Populated by app.js -->
+    </div>
+
+  </nav>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════════
+     MAIN APP BODY
+═══════════════════════════════════════════════════════════════ -->
+<div class="app-body">
+
+  <!-- ── HERO ────────────────────────────────────────────────── -->
+  <section class="hero" aria-label="Hero">
+    <div class="hero-inner">
+      <div class="hero-badge">
+        <i data-lucide="zap" style="width:12px;height:12px" aria-hidden="true"></i>
+        Live Marketplace
+      </div>
+      <h1>
+        Buy & Sell Anything<br />
+        <span>Instantly & Safely</span>
+      </h1>
+      <p class="hero-sub">
+        Browse thousands of listings from verified sellers. Connect via WhatsApp
+        and close deals in minutes – no middlemen, zero fees.
+      </p>
+      <div class="hero-cta">
+        <button class="btn btn-primary" onclick="document.getElementById('products-section').scrollIntoView({behavior:'smooth'})">
+          <i data-lucide="grid" style="width:16px;height:16px" aria-hidden="true"></i>
+          Browse Listings
+        </button>
+        <button class="btn btn-secondary" onclick="openModal('auth'); setAuthTab('register')">
+          <i data-lucide="store" style="width:16px;height:16px" aria-hidden="true"></i>
+          Start Selling Free
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── CATEGORY FILTER BAR ─────────────────────────────────── -->
+  <nav class="category-bar" aria-label="Category filter">
+    <div class="category-scroll" role="list">
+      <button class="chip active" data-cat="all"          onclick="filterCategory('all')"          role="listitem">
+        <i data-lucide="layout-grid" style="width:13px;height:13px" aria-hidden="true"></i> All
+      </button>
+      <button class="chip" data-cat="Electronics"         onclick="filterCategory('Electronics')"  role="listitem">
+        <i data-lucide="cpu" style="width:13px;height:13px" aria-hidden="true"></i> Electronics
+      </button>
+      <button class="chip" data-cat="Fashion"             onclick="filterCategory('Fashion')"      role="listitem">
+        <i data-lucide="shirt" style="width:13px;height:13px" aria-hidden="true"></i> Fashion
+      </button>
+      <button class="chip" data-cat="Vehicles"            onclick="filterCategory('Vehicles')"     role="listitem">
+        <i data-lucide="car" style="width:13px;height:13px" aria-hidden="true"></i> Vehicles
+      </button>
+      <button class="chip" data-cat="Home & Garden"       onclick="filterCategory('Home & Garden')" role="listitem">
+        <i data-lucide="home" style="width:13px;height:13px" aria-hidden="true"></i> Home &amp; Garden
+      </button>
+      <button class="chip" data-cat="Sports"              onclick="filterCategory('Sports')"       role="listitem">
+        <i data-lucide="dumbbell" style="width:13px;height:13px" aria-hidden="true"></i> Sports
+      </button>
+      <button class="chip" data-cat="Books"               onclick="filterCategory('Books')"        role="listitem">
+        <i data-lucide="book" style="width:13px;height:13px" aria-hidden="true"></i> Books
+      </button>
+      <button class="chip" data-cat="Food & Groceries"    onclick="filterCategory('Food & Groceries')" role="listitem">
+        <i data-lucide="utensils" style="width:13px;height:13px" aria-hidden="true"></i> Food
+      </button>
+      <button class="chip" data-cat="Services"            onclick="filterCategory('Services')"     role="listitem">
+        <i data-lucide="briefcase" style="width:13px;height:13px" aria-hidden="true"></i> Services
+      </button>
+      <button class="chip" data-cat="Real Estate"         onclick="filterCategory('Real Estate')"  role="listitem">
+        <i data-lucide="building-2" style="width:13px;height:13px" aria-hidden="true"></i> Real Estate
+      </button>
+    </div>
+  </nav>
+
+  <!-- ── CONTENT GRID ────────────────────────────────────────── -->
+  <div class="content-wrap">
+
+    <!-- Feed Column -->
+    <main class="feed" role="main">
+
+      <!-- AdSense: Top Banner -->
+      <div id="ad-slot-top" class="ad-slot" aria-label="Advertisement" role="complementary">
+        <!-- Google AdSense Banner 728×90 or Responsive -->
+        <!-- <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXX" data-ad-slot="XXXXXXXXXX" data-ad-format="auto" data-full-width-responsive="true"></ins> -->
+        <i data-lucide="layout-template" style="width:18px;height:18px;opacity:0.3" aria-hidden="true"></i>
+        <span>Ad Slot – Top Banner (728×90)</span>
+      </div>
+
+      <!-- Products Section -->
+      <section id="products-section" aria-labelledby="products-heading">
+        <div class="section-header">
+          <h2 class="section-title" id="products-heading">
+            <i data-lucide="package" class="icon" style="width:18px;height:18px" aria-hidden="true"></i>
+            Latest Listings
+          </h2>
+          <button class="btn btn-sm btn-secondary" onclick="fetchProducts(true)">
+            <i data-lucide="refresh-cw" style="width:13px;height:13px" aria-hidden="true"></i> Refresh
+          </button>
+        </div>
+
+        <!-- Products Grid -->
+        <div id="products-grid" class="products-grid" role="list" aria-live="polite" aria-label="Product listings">
+          <!-- Populated by app.js -->
+        </div>
+
+        <!-- AdSense: Mid Feed -->
+        <div id="ad-slot-mid" class="ad-slot" aria-label="Advertisement" role="complementary">
+          <!-- Google AdSense Rectangle 336×280 or Responsive -->
+          <!-- <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXX" data-ad-slot="XXXXXXXXXX" data-ad-format="auto" data-full-width-responsive="true"></ins> -->
+          <i data-lucide="layout-template" style="width:18px;height:18px;opacity:0.3" aria-hidden="true"></i>
+          <span>Ad Slot – Mid Feed (336×280)</span>
+        </div>
+
+        <!-- Load More -->
+        <div class="load-more-wrap">
+          <button id="load-more-btn" class="btn btn-secondary" onclick="fetchProducts()"
+                  style="display:none" aria-label="Load more products">
+            <i data-lucide="chevron-down" style="width:16px;height:16px" aria-hidden="true"></i>
+            Load More
+          </button>
+        </div>
+      </section>
+
+      <!-- ── Guides / Blog Section ─────────────────────────── -->
+      <section id="guides-section" aria-labelledby="guides-heading" style="margin-top:48px">
+        <div class="section-header">
+          <h2 class="section-title" id="guides-heading">
+            <i data-lucide="book-open" class="icon" style="width:18px;height:18px" aria-hidden="true"></i>
+            Featured Guides
+          </h2>
+          <span class="text-muted text-sm">Tips &amp; tutorials</span>
+        </div>
+
+        <!-- SEO Content Intro (High-value text for AdSense) -->
+        <p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:20px;line-height:1.75">
+          Whether you are a first-time seller or an experienced trader, our guides will help you
+          sell faster, stay safe, and grow your online business. Read expert tips on product
+          photography, pricing strategies, buyer communication, and more.
+        </p>
+
+        <div id="guides-grid" class="guides-grid" role="list" aria-label="Featured guides">
+          <!-- Populated by app.js -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Sidebar Column -->
+    <aside class="sidebar" aria-label="Sidebar">
+
+      <!-- AdSense: Sidebar -->
+      <div id="ad-slot-sidebar" class="ad-slot" aria-label="Advertisement" role="complementary">
+        <!-- Google AdSense Rectangle 300×250 -->
+        <!-- <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXX" data-ad-slot="XXXXXXXXXX" data-ad-format="auto"></ins> -->
+        <i data-lucide="layout-template" style="width:18px;height:18px;opacity:0.3" aria-hidden="true"></i>
+        <span>Ad Slot – Sidebar (300×250)</span>
+      </div>
+
+      <!-- Seller CTA Card -->
+      <div class="sidebar-card" id="sidebar-seller-cta">
+        <div class="sidebar-title">Start Selling Today</div>
+        <p style="font-size:0.8375rem;color:var(--text-secondary);margin-bottom:14px;line-height:1.65">
+          Post your items for free and reach thousands of buyers. No commission. No hidden fees.
+        </p>
+        <button class="btn btn-primary btn-full" onclick="openModal('auth'); setAuthTab('register')">
+          <i data-lucide="store" style="width:15px;height:15px" aria-hidden="true"></i>
+          Become a Seller
+        </button>
+      </div>
+
+      <!-- Platform Stats -->
+      <div class="sidebar-card">
+        <div class="sidebar-title">Marketplace Stats</div>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-val" id="stat-products">—</div>
+            <div class="stat-label">Your Listings</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-val">Free</div>
+            <div class="stat-label">To List</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-val">0%</div>
+            <div class="stat-label">Commission</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-val">Fast</div>
+            <div class="stat-label">WhatsApp Chat</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Seller Mode Card (shown when logged in) -->
+      <div class="sidebar-card" id="sidebar-seller-mode" style="display:none">
+        <div class="sidebar-title">Account Mode</div>
+        <div class="seller-mode-toggle">
+          <div>
+            <div style="font-size:0.875rem;font-weight:600">Seller Mode</div>
+            <div class="text-muted text-xs">Toggle to post listings</div>
+          </div>
+          <label class="toggle-switch" aria-label="Toggle Seller Mode">
+            <input type="checkbox" id="seller-toggle"
+                   onchange="handleSellerToggle(this.checked)" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- AdSense: Sidebar 2 -->
+      <div id="ad-slot-sidebar-2" class="ad-slot" aria-label="Advertisement" role="complementary">
+        <!-- Google AdSense Rectangle 300×200 -->
+        <!-- <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXX" data-ad-slot="XXXXXXXXXX" data-ad-format="auto"></ins> -->
+        <i data-lucide="layout-template" style="width:18px;height:18px;opacity:0.3" aria-hidden="true"></i>
+        <span>Ad Slot – Sidebar 2 (300×200)</span>
+      </div>
+
+    </aside>
+  </div><!-- /content-wrap -->
+
+</div><!-- /app-body -->
+
+<!-- ═══════════════════════════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════════════════════════════ -->
+<footer role="contentinfo">
+  <div class="footer-inner">
+    <div class="footer-brand">SellIt</div>
+    <nav class="footer-links" aria-label="Footer links">
+      <a href="#" onclick="return false">About</a>
+      <a href="#" onclick="return false">Safety Tips</a>
+      <a href="#" onclick="return false">Privacy Policy</a>
+      <a href="#" onclick="return false">Terms</a>
+      <a href="#" onclick="return false">Contact</a>
+    </nav>
+    <div class="footer-copy">&copy; 2025 SellIt. All rights reserved.</div>
+  </div>
+</footer>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PWA INSTALL PROMPT
+═══════════════════════════════════════════════════════════════ -->
+<div id="install-prompt" role="dialog" aria-label="Install SellIt app" aria-modal="true">
+  <div class="install-icon">
+    <img src="https://i.ibb.co/pj40LNsD/e8d82ccd-5ac6-4d44-a990-f38eb8c60fa0.jpg"
+         alt="SellIt" width="48" height="48" loading="lazy" />
+  </div>
+  <div class="install-text">
+    <div class="install-title">Install SellIt</div>
+    <div class="install-sub">Add to home screen for faster access</div>
+  </div>
+  <div class="install-actions">
+    <button class="btn btn-sm btn-secondary"
+            onclick="document.getElementById('install-prompt').classList.remove('visible')"
+            aria-label="Dismiss install prompt">Later</button>
+    <button class="btn btn-sm btn-primary" onclick="handleInstall()">Install</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     TOAST CONTAINER
+═══════════════════════════════════════════════════════════════ -->
+<div id="toast-container" role="log" aria-live="polite" aria-label="Notifications"></div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     MODAL: AUTH (Login / Register)
+═══════════════════════════════════════════════════════════════ -->
+<div id="modal-auth" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+  <div class="modal">
+    <div class="modal-drag-handle" aria-hidden="true"></div>
+    <div class="modal-header">
+      <h2 class="modal-title" id="auth-modal-title">Welcome to SellIt</h2>
+      <button class="modal-close" onclick="closeModal('auth')" aria-label="Close">
+        <i data-lucide="x" style="width:16px;height:16px" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+
+      <!-- Tabs -->
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab active" data-tab="login"
+                onclick="setAuthTab('login')" role="tab" aria-selected="true">Sign In</button>
+        <button class="auth-tab" data-tab="register"
+                onclick="setAuthTab('register')" role="tab" aria-selected="false">Create Account</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="form-login" onsubmit="handleLogin(event)" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="login-email">Email <span class="required">*</span></label>
+          <div class="input-icon-wrap">
+            <i data-lucide="mail" class="input-icon" style="width:15px;height:15px" aria-hidden="true"></i>
+            <input type="email" id="login-email" class="form-control"
+                   placeholder="you@example.com" autocomplete="email" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="login-password">Password <span class="required">*</span></label>
+          <div class="input-icon-wrap">
+            <i data-lucide="lock" class="input-icon" style="width:15px;height:15px" aria-hidden="true"></i>
+            <input type="password" id="login-password" class="form-control"
+                   placeholder="Your password" autocomplete="current-password" required />
+          </div>
+        </div>
+        <button type="submit" id="login-btn" class="btn btn-primary btn-full">Sign In</button>
+        <div class="auth-divider"><span>or</span></div>
+        <p style="text-align:center;font-size:0.8125rem;color:var(--text-muted)">
+          No account yet?
+          <a href="#" onclick="setAuthTab('register');return false" style="color:var(--primary-light)">Create one free</a>
+        </p>
+      </form>
+
+      <!-- Register Form -->
+      <form id="form-register" class="hidden" onsubmit="handleRegister(event)" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="reg-username">Display Name <span class="required">*</span></label>
+          <div class="input-icon-wrap">
+            <i data-lucide="user" class="input-icon" style="width:15px;height:15px" aria-hidden="true"></i>
+            <input type="text" id="reg-username" class="form-control"
+                   placeholder="How buyers will see you" autocomplete="nickname" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-email">Email <span class="required">*</span></label>
+          <div class="input-icon-wrap">
+            <i data-lucide="mail" class="input-icon" style="width:15px;height:15px" aria-hidden="true"></i>
+            <input type="email" id="reg-email" class="form-control"
+                   placeholder="you@example.com" autocomplete="email" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-password">Password <span class="required">*</span></label>
+          <div class="input-icon-wrap">
+            <i data-lucide="lock" class="input-icon" style="width:15px;height:15px" aria-hidden="true"></i>
+            <input type="password" id="reg-password" class="form-control"
+                   placeholder="Min. 6 characters" autocomplete="new-password" required />
+          </div>
+          <!-- Password strength bars -->
+          <div class="password-strength" aria-label="Password strength">
+            <div class="strength-bar"></div>
+            <div class="strength-bar"></div>
+            <div class="strength-bar"></div>
+            <div class="strength-bar"></div>
+          </div>
+        </div>
+        <button type="submit" id="register-btn" class="btn btn-primary btn-full">Create Account</button>
+        <p style="text-align:center;font-size:0.75rem;color:var(--text-muted);margin-top:12px">
+          By creating an account you agree to our Terms of Service and Privacy Policy.
+        </p>
+      </form>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     MODAL: POST PRODUCT
+═══════════════════════════════════════════════════════════════ -->
+<div id="modal-post-product" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="post-modal-title">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-drag-handle" aria-hidden="true"></div>
+    <div class="modal-header">
+      <h2 class="modal-title" id="post-modal-title">
+        <i data-lucide="plus-circle" style="width:18px;height:18px;vertical-align:middle;margin-right:6px" aria-hidden="true"></i>
+        Post a Product
+      </h2>
+      <button class="modal-close" onclick="closeModal('post-product')" aria-label="Close">
+        <i data-lucide="x" style="width:16px;height:16px" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+
+      <form id="form-post-product" onsubmit="handlePostProduct(event)" novalidate>
+
+        <!-- Image Upload -->
+        <div class="form-group">
+          <label class="form-label">Product Image</label>
+          <div id="img-upload-area" class="img-upload-area">
+            <input type="file" id="product-image-input" accept="image/*"
+                   aria-label="Upload product image" />
+            <i data-lucide="upload-cloud" class="img-upload-icon"
+               style="width:36px;height:36px" aria-hidden="true"></i>
+            <div class="img-upload-text">Click or drag to upload</div>
+            <div class="img-upload-hint">JPEG, PNG, WebP – will be compressed to &lt;200 KB</div>
+          </div>
+          <!-- Preview -->
+          <div id="img-preview" class="img-preview hidden">
+            <img src="" alt="Product preview" />
+            <button type="button" class="img-preview-remove" onclick="removeSelectedImage()"
+                    aria-label="Remove image">
+              <i data-lucide="x" style="width:13px;height:13px" aria-hidden="true"></i>
+            </button>
+          </div>
+          <!-- Compression Progress -->
+          <div id="compress-progress" class="compress-progress hidden" aria-hidden="true">
+            <div id="compress-bar" class="compress-progress-bar"></div>
+          </div>
+        </div>
+
+        <!-- Name & Price -->
+        <div class="form-row">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label" for="p-name">Product Name <span class="required">*</span></label>
+            <input type="text" id="p-name" class="form-control"
+                   placeholder="e.g. iPhone 13 Pro Max" maxlength="120" required />
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label" for="p-price">Price (NGN) <span class="required">*</span></label>
+            <div class="input-icon-wrap">
+              <i data-lucide="tag" class="input-icon" style="width:14px;height:14px" aria-hidden="true"></i>
+              <input type="number" id="p-price" class="form-control"
+                     placeholder="0" min="0" step="50" required />
+            </div>
+          </div>
+        </div>
+
+        <!-- Category -->
+        <div class="form-group" style="margin-top:18px">
+          <label class="form-label" for="p-category">Category <span class="required">*</span></label>
+          <select id="p-category" class="form-control" required>
+            <option value="" disabled selected>Select a category</option>
+            <option value="Electronics">Electronics</option>
+            <option value="Fashion">Fashion</option>
+            <option value="Vehicles">Vehicles</option>
+            <option value="Home & Garden">Home &amp; Garden</option>
+            <option value="Sports">Sports</option>
+            <option value="Books">Books</option>
+            <option value="Food & Groceries">Food &amp; Groceries</option>
+            <option value="Services">Services</option>
+            <option value="Real Estate">Real Estate</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <!-- WhatsApp -->
+        <div class="form-group">
+          <label class="form-label" for="p-whatsapp">
+            WhatsApp Number <span class="required">*</span>
+          </label>
+          <div class="input-icon-wrap">
+            <i data-lucide="phone" class="input-icon" style="width:14px;height:14px" aria-hidden="true"></i>
+            <input type="tel" id="p-whatsapp" class="form-control"
+                   placeholder="+2348012345678" autocomplete="tel" required />
+          </div>
+          <div class="form-hint">Include country code. Buyers will contact you here.</div>
+        </div>
+
+        <!-- Description -->
+        <div class="form-group">
+          <label class="form-label" for="p-description">
+            Description <span class="required">*</span>
+          </label>
+          <textarea id="p-description" class="form-control"
+                    placeholder="Describe your product in detail – condition, specs, reason for selling, included accessories… (min. 100 words)"
+                    rows="6" required></textarea>
+          <div id="word-count" class="word-count">0 / 100 words minimum</div>
+        </div>
+
+        <button type="submit" id="post-product-btn" class="btn btn-primary btn-full">
+          <i data-lucide="send" style="width:15px;height:15px" aria-hidden="true"></i>
+          Post Product
+        </button>
+
+      </form>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     MODAL: PRODUCT DETAIL
+═══════════════════════════════════════════════════════════════ -->
+<div id="modal-product-detail" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="product-detail-heading">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-drag-handle" aria-hidden="true"></div>
+    <div class="modal-header">
+      <h2 class="modal-title" id="product-detail-heading">Product Details</h2>
+      <button class="modal-close" onclick="closeModal('product-detail')" aria-label="Close">
+        <i data-lucide="x" style="width:16px;height:16px" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div id="product-detail-content">
+        <!-- Populated by app.js -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     MODAL: SELLER DASHBOARD
+═══════════════════════════════════════════════════════════════ -->
+<div id="modal-dashboard" class="modal-overlay dashboard-modal" role="dialog" aria-modal="true" aria-labelledby="dashboard-heading">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-drag-handle" aria-hidden="true"></div>
+    <div class="modal-header">
+      <h2 class="modal-title" id="dashboard-heading">
+        <i data-lucide="layout-dashboard" style="width:18px;height:18px;vertical-align:middle;margin-right:6px" aria-hidden="true"></i>
+        My Dashboard
+      </h2>
+      <button class="modal-close" onclick="closeModal('dashboard')" aria-label="Close">
+        <i data-lucide="x" style="width:16px;height:16px" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+
+      <!-- Profile Info -->
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--border)">
+        <div class="seller-info-avatar" style="width:52px;height:52px;font-size:1.25rem">
+          <span id="dash-avatar-letter">U</span>
+        </div>
+        <div>
+          <div style="font-size:1.0625rem;font-weight:700" id="dash-username">—</div>
+          <div id="dash-role"></div>
+        </div>
+        <div style="margin-left:auto">
+          <button class="btn btn-sm btn-primary" onclick="closeModal('dashboard');openModal('post-product')">
+            <i data-lucide="plus" style="width:13px;height:13px" aria-hidden="true"></i> New Listing
+          </button>
+        </div>
+      </div>
+
+      <!-- Seller Mode Toggle (inside dashboard) -->
+      <div class="sidebar-card" style="margin-bottom:20px">
+        <div class="seller-mode-toggle">
+          <div>
+            <div style="font-size:0.875rem;font-weight:600;margin-bottom:2px">Seller Mode</div>
+            <div class="text-muted text-xs">Enable to post listings &amp; reach buyers</div>
+          </div>
+          <label class="toggle-switch" aria-label="Toggle Seller Mode">
+            <input type="checkbox" id="seller-toggle-dash"
+                   onchange="handleSellerToggle(this.checked); document.getElementById('seller-toggle').checked = this.checked" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- My Listings -->
+      <div class="section-header" style="margin-bottom:14px">
+        <h3 class="section-title" style="font-size:1rem">
+          <i data-lucide="package" class="icon" style="width:16px;height:16px" aria-hidden="true"></i>
+          My Listings
+        </h3>
+        <button class="btn btn-sm btn-secondary" onclick="renderMyListings()">
+          <i data-lucide="refresh-cw" style="width:12px;height:12px" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div id="my-listings-grid" class="my-listings-grid" aria-live="polite">
+        <!-- Populated by app.js -->
+      </div>
+
+      <!-- Sign Out -->
+      <div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--border)">
+        <button class="btn btn-secondary btn-full" onclick="signOut();closeModal('dashboard')">
+          <i data-lucide="log-out" style="width:15px;height:15px" aria-hidden="true"></i>
+          Sign Out
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     MODAL: GUIDE DETAIL
+═══════════════════════════════════════════════════════════════ -->
+<div id="modal-guide-detail" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="guide-detail-heading">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-drag-handle" aria-hidden="true"></div>
+    <div class="modal-header">
+      <h2 class="modal-title" id="guide-detail-heading">Guide</h2>
+      <button class="modal-close" onclick="closeModal('guide-detail')" aria-label="Close">
+        <i data-lucide="x" style="width:16px;height:16px" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div id="guide-detail-content" aria-live="polite">
+        <!-- Populated by app.js -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCRIPTS
+═══════════════════════════════════════════════════════════════ -->
+<script>
+  // Init Lucide icons after DOM ready (also called after dynamic content)
+  document.addEventListener('DOMContentLoaded', () => {
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+  });
+
+  // Show sidebar seller mode card when logged in
+  // (simple MutationObserver on nav-auth-zone)
+  const observer = new MutationObserver(() => {
+    const loggedIn = document.querySelector('.nav-avatar') !== null;
+    const sideCard = document.getElementById('sidebar-seller-mode');
+    const ctaCard  = document.getElementById('sidebar-seller-cta');
+    if (sideCard) sideCard.style.display = loggedIn ? '' : 'none';
+    if (ctaCard)  ctaCard.style.display  = loggedIn ? 'none' : '';
+  });
+
+  const navZone = document.getElementById('nav-auth-zone');
+  if (navZone) observer.observe(navZone, { childList: true, subtree: true });
+</script>
+
+<script src="app.js" defer></script>
+
+</body>
+</html>
